@@ -95,7 +95,7 @@ static void CheckExport(TrayIcon& tray, ContextMenuTrigger trigger, bool exposed
     g_variant_get(reply, "(v)", &value);
     Check(std::string(name) == "Menu"
               ? std::string(g_variant_get_string(value, nullptr)) ==
-                    (exposed ? "/StatusNotifierItem/Menu" : "/NO_DBUSMENU")
+                    (exposed ? "/StatusNotifierItem/menu" : "/NO_DBUSMENU")
               : bool(g_variant_get_boolean(value)) == item_is_menu,
           "trigger preserves host menu policy");
     g_variant_unref(value);
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
   CheckExport(*tray, ContextMenuTrigger::RightClicked, true, false);
   // Host-rendered menu events retain their existing delivery and close limitation.
   auto host_event = [&](const char* event) {
-    g_variant_unref(Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu", "Event",
+    g_variant_unref(Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu", "Event",
                         g_variant_new("(isvu)", 0, event, g_variant_new_int32(0), 0u)));
   };
   host_event("opened");
@@ -155,7 +155,7 @@ int main(int argc, char** argv) {
     tray->SetContextMenu(old_menu);
 
     auto get_layout = [&](int parent_id) {
-      auto* reply = Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu", "GetLayout",
+      auto* reply = Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu", "GetLayout",
                          g_variant_new("(ii@as)", parent_id, -1, MakeEmptyStringArray()));
       guint32 rev = 0;
       GVariant* root_var = nullptr;
@@ -196,7 +196,7 @@ int main(int argc, char** argv) {
     // Querying stale ids via GetGroupProperties, GetProperty, GetLayout, and
     // Event must never dereference destroyed widgets and must report empty state.
     {
-      auto* reply = Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu",
+      auto* reply = Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu",
                          "GetGroupProperties",
                          g_variant_new("(@ai@as)", MakeIntArray(old_ids), MakeEmptyStringArray()));
       GVariantIter* entries = nullptr;
@@ -215,7 +215,7 @@ int main(int argc, char** argv) {
             "stale GetGroupProperties returns empty properties after SetContextMenu");
     }
     {
-      auto* reply = Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu", "GetProperty",
+      auto* reply = Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu", "GetProperty",
                          g_variant_new("(is)", old_first_id, "label"));
       GVariant* value = nullptr;
       g_variant_get(reply, "(v)", &value);
@@ -231,7 +231,7 @@ int main(int argc, char** argv) {
             "stale GetLayout(submenu_id) returns empty node after SetContextMenu");
     }
     {
-      g_variant_unref(Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu", "Event",
+      g_variant_unref(Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu", "Event",
                            g_variant_new("(isvu)", old_first_id, "clicked",
                                          g_variant_new_int32(0), 0u)));
       Check(old_clicked == 0, "stale Event click does not trigger destroyed item");
@@ -242,7 +242,7 @@ int main(int argc, char** argv) {
           "GetLayout(0) returns replacement menu");
     const int next_item_id = next_root.children[0].id;
     Check(next_item_id != old_first_id, "replacement item gets a fresh dbusmenu id");
-    g_variant_unref(Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu", "Event",
+    g_variant_unref(Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu", "Event",
                          g_variant_new("(isvu)", next_item_id, "clicked",
                                        g_variant_new_int32(0), 0u)));
     Check(next_clicked == 1, "replacement item click activates normally");
@@ -261,7 +261,7 @@ int main(int argc, char** argv) {
     mut_menu->RemoveItem(drop_item);
     drop_item.reset();
     {
-      auto* reply = Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu",
+      auto* reply = Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu",
                          "GetGroupProperties",
                          g_variant_new("(@ai@as)", MakeIntArray({drop_id, keep_id}),
                                        MakeEmptyStringArray()));
@@ -293,7 +293,7 @@ int main(int argc, char** argv) {
     const DbusMenuNode cleared_root = get_layout(0);
     Check(cleared_root.children.empty(), "GetLayout(0) returns empty tree when menu is null");
     {
-      auto* reply = Call(*tray, "/StatusNotifierItem/Menu", "com.canonical.dbusmenu",
+      auto* reply = Call(*tray, "/StatusNotifierItem/menu", "com.canonical.dbusmenu",
                          "GetGroupProperties",
                          g_variant_new("(@ai@as)", MakeIntArray({keep_id}),
                                        MakeEmptyStringArray()));

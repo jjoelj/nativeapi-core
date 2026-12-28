@@ -106,6 +106,9 @@ void ReleaseIdentifier(const std::string& identifier) {
 
 static constexpr char kKdeWatcher[] = "org.kde.StatusNotifierWatcher";
 
+// Snaps only let the desktop read menus at a few paths. This is one, but .../Menu isn't.
+static constexpr char kMenuPath[] = "/StatusNotifierItem/menu";
+
 // ── D-Bus introspection XML for org.kde.StatusNotifierItem ───────────────────
 
 static const char kSniIntrospectionXml[] =
@@ -718,7 +721,7 @@ class TrayIcon::Impl {
     };
 
     menu_registration_id_ = g_dbus_connection_register_object(
-        connection_, "/StatusNotifierItem/Menu", menu_iface_info, &menu_vtable, this, nullptr,
+        connection_, kMenuPath, menu_iface_info, &menu_vtable, this, nullptr,
         &error);
     g_dbus_node_info_unref(menu_node_info);
 
@@ -812,7 +815,7 @@ class TrayIcon::Impl {
   // GNOME's extension check for. Plasma takes "/" for a menu, calls dbusmenu there
   // and never falls back to ContextMenu.
   const char* MenuObjectPath() const {
-    return ShouldExposeMenu() ? "/StatusNotifierItem/Menu" : "/NO_DBUSMENU";
+    return ShouldExposeMenu() ? kMenuPath : "/NO_DBUSMENU";
   }
 
   // ItemIsMenu asks the host to show the menu on a primary click too (KDE).
@@ -1812,7 +1815,7 @@ void TrayIcon::SetContextMenu(std::shared_ptr<Menu> menu) {
   st.EmitSignal("NewStatus", g_variant_new("(s)", st.visible_ ? "Active" : "Passive"));
   st.EmitMenuPropertiesChanged();
   if (st.connection_ && st.menu_registration_id_ != 0) {
-    g_dbus_connection_emit_signal(st.connection_, nullptr, "/StatusNotifierItem/Menu",
+    g_dbus_connection_emit_signal(st.connection_, nullptr, kMenuPath,
                                   "com.canonical.dbusmenu", "LayoutUpdated",
                                   g_variant_new("(ui)", st.menu_revision_, 0), nullptr);
   }
