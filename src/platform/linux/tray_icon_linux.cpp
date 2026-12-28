@@ -855,8 +855,15 @@ class TrayIcon::Impl {
     self->RegisterWithWatcher(conn, name);
   }
 
-  static void OnNameLost(GDBusConnection*, const gchar* name, gpointer user_data) {
+  static void OnNameLost(GDBusConnection* conn, const gchar* name, gpointer user_data) {
     State* self = static_cast<State*>(user_data);
+    if (self && conn && !g_dbus_connection_is_closed(conn)) {
+      // Flatpak doesn't let apps own this name, but hosts also accept the connection's unique name
+      self->service_name_ = g_dbus_connection_get_unique_name(conn);
+      self->name_acquired_ = true;
+      self->RegisterWithWatcher(conn, self->service_name_.c_str());
+      return;
+    }
     if (self) self->name_acquired_ = false;
     NATIVEAPI_LOG_WARN("TrayIcon", "SNI: lost D-Bus name " << (name ? name : "(null)"));
   }
